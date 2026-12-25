@@ -8,7 +8,7 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 
 - UniFi console with Protect 7.3 or later. Keystone does not replace the console.
 - CasaOS host on the same LAN as the console, with a fixed IP address.
-- RAM: 8 GB minimum with all features on. 16 GB is better if descriptions run on the CPU.
+- RAM: 8 GB minimum with all features on (Pi 5 file: 4 GB). 16 GB is better if descriptions run on the CPU.
 
 ## Select a file
 
@@ -17,11 +17,11 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 | x86 without an Intel or NVIDIA GPU | `docker-compose.yml` | Built in, on the CPU |
 | Intel iGPU or Arc | `docker-compose.intel.yml` | Built in, on the GPU |
 | NVIDIA GPU (GTX 16 / RTX 20 or newer) | `docker-compose.nvidia.yml` | Ollama container, included |
-| Raspberry Pi 5, other ARM64 | `docker-compose.pi5.yml` | Off until you set a server URL |
+| Raspberry Pi 5, other ARM64 | `docker-compose.pi5.yml` | Off |
 
 If you are not sure and the host is x86, use `docker-compose.yml`.
 
-All files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
+The Pi 5 file is tuned for faces and persons. The other files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
 
 ### NVIDIA
 
@@ -30,14 +30,31 @@ All files turn on: search, search of older events, event descriptions, faces, En
 
 ### Raspberry Pi 5
 
+This file is tuned for face recognition and person detection. Search is also on, because G4/G5 face recognition uses the same job. The other features are off.
+
 - Use a 64-bit OS. `uname -m` must show `aarch64`. The default 16K-page kernel is OK.
-- Use a Pi with 8 GB RAM or more.
-- For event descriptions, run Ollama with `qwen3.5:4b` on a different computer. Set `KEYSTONE_VISION_BASE_URL` to its address.
-- The search of older events can use the CPU for many hours after the install. To skip it, set `KEYSTONE_EMBEDDINGS_RETROACTIVE` to `false`.
+- RAM: 4 GB minimum, 8 GB recommended.
 - Use an SSD, not an SD card. The search database writes frequently.
 - Use a cooler and wired Ethernet.
-- Start with one or two third-party cameras. Look at the CPU load, then add more.
 - All AI runs on the CPU. Keystone does not support the Raspberry Pi AI HAT+ or Google Coral.
+
+Camera types:
+
+- **G4/G5:** the camera detects persons. The Pi only finds faces. If all cameras are G4 or newer, set `KEYSTONE_AIPORT_ENABLED` to `false`.
+- **G6:** the camera recognizes faces itself.
+- **Third-party:** the Pi detects persons and faces. Start with one or two cameras, then add more.
+
+If the dashboard shows that a camera is behind live video, make these changes in this sequence:
+
+1. Set `KEYSTONE_AIPORT_DETECT_FPS` to `1`.
+2. Set `KEYSTONE_AIPORT_DETECTOR_VARIANT` to `yolox_tiny`.
+
+For good face results:
+
+- Mount the camera near head height, at a door or path. Point it at the front of the face.
+- A face must be 40 pixels wide or more in the picture. Keystone ignores smaller, blurred or side faces.
+- In Protect, turn on only **Person** and **Face** detections for third-party cameras.
+- Give names to people in **Protect > Faces**.
 
 ## Install
 

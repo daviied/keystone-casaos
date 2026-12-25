@@ -1,4 +1,4 @@
-# Raspberry Pi 5 and other ARM64: 64-bit OS, 8 GB RAM.
+# Raspberry Pi 5 and other ARM64 (64-bit OS), tuned for face recognition and person detection.
 # Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
 # Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
 name: keystone
@@ -13,24 +13,34 @@ services:
     network_mode: host
     environment:
       KEYSTONE_CONTROLLER_HOST: "192.168.1.1"   # CHANGE THIS
-      KEYSTONE_FACES_ENABLED: "true"            # face recognition
-      KEYSTONE_LPR_ENABLED: "true"              # license plates
-      KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras
-      KEYSTONE_STT_ENABLED: "true"              # speech transcripts
-      KEYSTONE_ENHANCE_ENABLED: "true"          # Enhance Face
-      KEYSTONE_EMBEDDINGS_RETROACTIVE: "true"   # search for events from before the install
-      KEYSTONE_EMBEDDINGS_RETROACTIVE_BATCH_DELAY_MS: "500"
-      # Event descriptions: a Pi is too slow for the model. Use Ollama on a different computer.
-      # They stay off until you set the URL.
-      KEYSTONE_VISION_PROVIDER: "ollama"
-      KEYSTONE_VISION_BASE_URL: ""              # example: "http://192.168.1.60:11434"
-      KEYSTONE_VISION_MODEL: "qwen3.5:4b"
-      # Low RAM and CPU use:
+
+      # Face recognition: the accurate models (default), full HD pictures.
+      KEYSTONE_FACES_ENABLED: "true"
+      KEYSTONE_AIPORT_SNAPSHOT_MAX_WIDTH: "1920"
+
+      # Person detection on third-party cameras.
+      KEYSTONE_AIPORT_ENABLED: "true"
+      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_s"   # if the CPU is too busy: "yolox_tiny"
+      KEYSTONE_AIPORT_DETECT_FPS: "2"               # if the CPU is too busy: "1"
+      KEYSTONE_AIPORT_ANALYZE_MAX_WIDTH: "640"
+
+      # Off, to keep the CPU and RAM for faces and persons.
+      KEYSTONE_LPR_ENABLED: "false"                 # license plates
+      KEYSTONE_STT_ENABLED: "false"                 # speech transcripts
+      KEYSTONE_ENHANCE_ENABLED: "false"             # Enhance Face
+      KEYSTONE_VISION_PROVIDER: "disabled"          # event descriptions
+      KEYSTONE_AIPORT_PACKAGE_ENABLED: "false"      # packages
+      KEYSTONE_AIPORT_AUDIO_VAD_ENABLED: "false"    # speech detection
+      KEYSTONE_AIPORT_AUDIO_ALARMS_ENABLED: "false" # sound alarms
+
+      # Search stays on: for G4/G5 cameras, Protect gets the faces through the search job.
+      # The small model uses less RAM and CPU.
+      KEYSTONE_EMBEDDINGS_ENABLED: "true"
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "false"      # search of older events
       KEYSTONE_EMBEDDINGS_QUANTIZATION: "int8"
       KEYSTONE_EMBEDDINGS_THREADS: "2"
       KEYSTONE_EMBEDDINGS_TEXT_MODEL_IDLE_UNLOAD_SECONDS: "300"
-      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_tiny"   # "yolox_s" is more accurate, but slower
-      KEYSTONE_AIPORT_ANALYZE_MAX_WIDTH: "640"
+
       KEYSTONE_ACCEL_PROVIDER: "cpu"
       KEYSTONE_ACCEL_FFMPEG_HWACCEL: "none"
       KEYSTONE_WEB_BIND_HOST: "0.0.0.0"         # dashboard has no login; "127.0.0.1" closes it to the LAN
