@@ -1,4 +1,4 @@
-# Raspberry Pi 5 and other ARM64 (64-bit OS), tuned for face recognition and person detection.
+# Raspberry Pi 5 and other ARM64 (64-bit OS), tuned for faces, persons and license plates.
 # Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
 # Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
 name: keystone
@@ -17,6 +17,10 @@ services:
       # Face recognition: the accurate models (default), full HD pictures.
       KEYSTONE_FACES_ENABLED: "true"
       KEYSTONE_AIPORT_SNAPSHOT_MAX_WIDTH: "1920"
+      KEYSTONE_ENHANCE_ENABLED: "true"              # runs only when you click Enhance in Protect
+
+      # License plates.
+      KEYSTONE_LPR_ENABLED: "true"
 
       # Person detection on third-party cameras.
       KEYSTONE_AIPORT_ENABLED: "true"
@@ -25,9 +29,7 @@ services:
       KEYSTONE_AIPORT_ANALYZE_MAX_WIDTH: "640"
 
       # Off, to keep the CPU and RAM for faces and persons.
-      KEYSTONE_LPR_ENABLED: "false"                 # license plates
       KEYSTONE_STT_ENABLED: "false"                 # speech transcripts
-      KEYSTONE_ENHANCE_ENABLED: "false"             # Enhance Face
       KEYSTONE_VISION_PROVIDER: "disabled"          # event descriptions
       KEYSTONE_AIPORT_PACKAGE_ENABLED: "false"      # packages
       KEYSTONE_AIPORT_AUDIO_VAD_ENABLED: "false"    # speech detection

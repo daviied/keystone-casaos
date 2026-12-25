@@ -21,7 +21,7 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 
 If you are not sure and the host is x86, use `docker-compose.yml`.
 
-The Pi 5 file is tuned for faces and persons. The other files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
+The Pi 5 file is tuned for faces, persons and license plates. The other files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
 
 ### NVIDIA
 
@@ -30,7 +30,7 @@ The Pi 5 file is tuned for faces and persons. The other files turn on: search, s
 
 ### Raspberry Pi 5
 
-This file is tuned for face recognition and person detection. Search is also on, because G4/G5 face recognition uses the same job. The other features are off.
+This file is tuned for face recognition, person detection and license plates. Enhance Face is on. Search is also on, because G4/G5 face recognition uses the same job. The other features are off.
 
 - Use a 64-bit OS. `uname -m` must show `aarch64`. The default 16K-page kernel is OK.
 - RAM: 4 GB minimum, 8 GB recommended.
@@ -40,7 +40,7 @@ This file is tuned for face recognition and person detection. Search is also on,
 
 Camera types:
 
-- **G4/G5:** the camera detects persons. The Pi only finds faces. If all cameras are G4 or newer, set `KEYSTONE_AIPORT_ENABLED` to `false`.
+- **G4/G5:** the camera detects persons. The Pi only finds faces and plates. If all cameras are G4 or newer, set `KEYSTONE_AIPORT_ENABLED` to `false`.
 - **G6:** the camera recognizes faces itself.
 - **Third-party:** the Pi detects persons and faces. Start with one or two cameras, then add more.
 
@@ -53,7 +53,7 @@ For good face results:
 
 - Mount the camera near head height, at a door or path. Point it at the front of the face.
 - A face must be 40 pixels wide or more in the picture. Keystone ignores smaller, blurred or side faces.
-- In Protect, turn on only **Person** and **Face** detections for third-party cameras.
+- In Protect, turn on only **Person**, **Vehicle**, **Face** and **License Plate** detections for third-party cameras.
 - Give names to people in **Protect > Faces**.
 
 ## Install
