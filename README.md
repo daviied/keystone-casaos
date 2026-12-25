@@ -14,11 +14,21 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 
 | Host | File |
 | --- | --- |
-| x86 without a GPU, ARM64, AMD GPU | `docker-compose.yml` |
+| x86 without a GPU, other ARM64, AMD GPU | `docker-compose.yml` |
+| Raspberry Pi 5 | `docker-compose.pi5.yml` |
 | NVIDIA GPU (GTX 16 / RTX 20 or newer) | `docker-compose.nvidia.yml` |
 | Intel iGPU or Arc | `docker-compose.intel.yml` |
 
-If you are not sure, use `docker-compose.yml`. These features do not need a GPU.
+If you are not sure, use `docker-compose.yml` (on a Raspberry Pi 5, use the Pi file). These features do not need a GPU.
+
+### Raspberry Pi 5
+
+- Use a 64-bit OS. `uname -m` must show `aarch64`. The default 16K-page kernel is OK.
+- Use a model with 8 GB RAM. With 4 GB, set `KEYSTONE_FACES_ENABLED` to `false` if RAM is low.
+- Use an SSD, not an SD card. The search database writes frequently.
+- Use a cooler and wired Ethernet.
+- Start with one or two third-party cameras. Look at the CPU load, then add more.
+- All AI runs on the CPU. Keystone does not support the Raspberry Pi AI HAT+ or Google Coral.
 
 ## Install
 

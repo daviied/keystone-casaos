@@ -1,4 +1,4 @@
-# Standard: x86 without a GPU, ARM64 (Raspberry Pi 4/5), AMD GPU.
+# Standard: x86 without a GPU, other ARM64, AMD GPU.
 # Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
 # Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
 name: keystone
