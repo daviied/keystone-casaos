@@ -16,8 +16,12 @@ services:
       KEYSTONE_FACES_ENABLED: "true"            # face recognition
       KEYSTONE_LPR_ENABLED: "true"              # license plates
       KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras
-      KEYSTONE_VISION_PROVIDER: "disabled"      # event descriptions
-      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"  # use "int8" if the host has 4 GB RAM or less
+      KEYSTONE_STT_ENABLED: "true"              # speech transcripts
+      KEYSTONE_ENHANCE_ENABLED: "true"          # Enhance Face
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "true"   # search for events from before the install
+      KEYSTONE_VISION_PROVIDER: "openvino"      # event descriptions, built in
+      KEYSTONE_VISION_MODEL: "qwen3-vl-4b"      # qwen3-vl-2b (fast), qwen3-vl-4b, qwen3-vl-8b (best)
+      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"  # "int8" uses less RAM
       KEYSTONE_ACCEL_FFMPEG_HWACCEL: "auto"
       KEYSTONE_WEB_BIND_HOST: "0.0.0.0"         # dashboard has no login; "127.0.0.1" closes it to the LAN
     volumes:

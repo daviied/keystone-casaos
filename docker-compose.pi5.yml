@@ -1,4 +1,4 @@
-# Raspberry Pi 5: 64-bit OS, 4 GB RAM minimum, 8 GB recommended.
+# Raspberry Pi 5 and other ARM64: 64-bit OS, 8 GB RAM.
 # Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
 # Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
 name: keystone
@@ -16,7 +16,15 @@ services:
       KEYSTONE_FACES_ENABLED: "true"            # face recognition
       KEYSTONE_LPR_ENABLED: "true"              # license plates
       KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras
-      KEYSTONE_VISION_PROVIDER: "disabled"      # event descriptions
+      KEYSTONE_STT_ENABLED: "true"              # speech transcripts
+      KEYSTONE_ENHANCE_ENABLED: "true"          # Enhance Face
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "true"   # search for events from before the install
+      KEYSTONE_EMBEDDINGS_RETROACTIVE_BATCH_DELAY_MS: "500"
+      # Event descriptions: a Pi is too slow for the model. Use Ollama on a different computer.
+      # They stay off until you set the URL.
+      KEYSTONE_VISION_PROVIDER: "ollama"
+      KEYSTONE_VISION_BASE_URL: ""              # example: "http://192.168.1.60:11434"
+      KEYSTONE_VISION_MODEL: "qwen3.5:4b"
       # Low RAM and CPU use:
       KEYSTONE_EMBEDDINGS_QUANTIZATION: "int8"
       KEYSTONE_EMBEDDINGS_THREADS: "2"
