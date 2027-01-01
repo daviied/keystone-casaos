@@ -1,0 +1,60 @@
+# x86 VM (Proxmox) with a Quadro M1200: persons, faces and plates run on the GPU.
+# This uses a modified Keystone image, built from the maxwell folder of this repo.
+# Read "Proxmox VM with a Quadro M1200" in the README first.
+# Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
+# Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
+name: keystone
+services:
+  keystone:
+    image: ghcr.io/daviied/keystone-maxwell:latest
+    container_name: keystone
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Protect needs host ports 443, 5432, 8080 and UDP 10001. They cannot change.
+    # If a port is in use, see "Port conflict" in the README.
+    network_mode: host
+    environment:
+      KEYSTONE_CONTROLLER_HOST: "192.168.1.1"   # CHANGE THIS
+
+      # On the GPU. If the GPU fails, Keystone uses the CPU.
+      KEYSTONE_ACCEL_PROVIDER: "cuda"
+      KEYSTONE_FACES_ENABLED: "true"            # face recognition
+      KEYSTONE_LPR_ENABLED: "true"              # license plates
+      KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras; "false" if all cameras are G4 or newer
+      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_m"   # if the GPU is too busy: "yolox_s"
+      KEYSTONE_AIPORT_DETECT_FPS: "2"               # if the GPU is too busy: "1"
+
+      # On the CPU, because the GPU has only 4 GB:
+      KEYSTONE_ACCEL_CPU_MODELS: "clip:vision,clip:text,enhance:gfpgan"
+      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"  # search; "int8" uses less RAM
+      KEYSTONE_ENHANCE_ENABLED: "true"          # Enhance Face, only when you click it
+      KEYSTONE_ACCEL_FFMPEG_HWACCEL: "none"
+
+      # Off:
+      KEYSTONE_VISION_PROVIDER: "disabled"      # event descriptions
+      KEYSTONE_AIPORT_PACKAGE_ENABLED: "false"  # packages
+      KEYSTONE_STT_ENABLED: "false"             # speech transcripts
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "false"  # search of older events
+
+      KEYSTONE_WEB_BIND_HOST: "0.0.0.0"         # dashboard has no login; "127.0.0.1" closes it to the LAN
+    volumes:
+      - /DATA/AppData/keystone:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+x-casaos:
+  architectures: [amd64]
+  main: keystone
+  category: Utilities
+  title:
+    en_us: Keystone
+  description:
+    en_us: Virtual AI Key and AI Port for UniFi Protect.
+  icon: https://raw.githubusercontent.com/seeARMS/keystone/main/docs/images/icon.png
+  scheme: http
+  port_map: "8088"
+  index: /

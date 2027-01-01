@@ -1,0 +1,24 @@
+name: Build Maxwell image
+on:
+  push:
+    branches: [main]
+    paths: ["maxwell/**", ".github/workflows/maxwell-image.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: docker build --provenance=false -t ghcr.io/${{ github.repository_owner }}/keystone-maxwell:latest maxwell
+      - name: Push
+        run: docker push ghcr.io/${{ github.repository_owner }}/keystone-maxwell:latest

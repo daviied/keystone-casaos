@@ -17,7 +17,8 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 | x86 without an Intel or NVIDIA GPU | `docker-compose.yml` | Built in, on the CPU |
 | Intel iGPU or Arc | `docker-compose.intel.yml` | Built in, on the GPU |
 | NVIDIA GPU (GTX 16 / RTX 20 or newer) | `docker-compose.nvidia.yml` | Ollama container, included |
-| Proxmox VM with a Quadro M1200 or other Maxwell GPU | `docker-compose.proxmox-m1200.yml` | Ollama container, on the GPU |
+| Proxmox VM with a Quadro M1200: GPU for persons, faces, plates | `docker-compose.proxmox-m1200-gpu.yml` | Off |
+| Proxmox VM with a Quadro M1200: GPU for event descriptions | `docker-compose.proxmox-m1200.yml` | Ollama container, on the GPU |
 | Raspberry Pi 5, other ARM64 | `docker-compose.pi5.yml` | Off |
 
 If you are not sure and the host is x86, use `docker-compose.yml`.
@@ -31,7 +32,21 @@ The Pi 5 file is tuned for faces, persons and license plates. The Proxmox file i
 
 ### Proxmox VM with a Quadro M1200
 
-Keystone's own models cannot use this GPU, because it is too old (Maxwell). They run on the CPU. Ollama can use it, so the GPU writes the event descriptions.
+Keystone's standard images cannot use this GPU, because it is too old (Maxwell). There are two files. Use one of them:
+
+- `docker-compose.proxmox-m1200-gpu.yml`: a modified Keystone. The GPU finds persons, faces and plates. Event descriptions are off.
+- `docker-compose.proxmox-m1200.yml`: the standard Keystone on the CPU. The GPU writes event descriptions with Ollama.
+
+How the modified Keystone works: the `maxwell` folder adds a small worker process with ONNX Runtime 1.14.1, the last version that has code for this GPU. Keystone sends the pictures to it. If the GPU fails, Keystone uses the CPU and tries the GPU again after 5 minutes. The image is built from Keystone 0.1.15 and does not update itself. To update, change the version in `maxwell/Dockerfile`. The build stops if the new version does not fit.
+
+Get access to the image: GitHub makes it private. Do one of these:
+
+- In GitHub, open your profile > **Packages** > **keystone-maxwell** > **Package settings** > **Change visibility** > **Public**.
+- Or sign in on the VM with a GitHub token that has `read:packages`:
+
+  ```bash
+  sudo docker login ghcr.io -u daviied
+  ```
 
 VM settings in Proxmox:
 
@@ -77,14 +92,20 @@ In the VM:
    docker run --rm --gpus all ubuntu nvidia-smi
    ```
 
-6. Install `docker-compose.proxmox-m1200.yml` in CasaOS.
-7. After the first event, see if the model is on the GPU. The **PROCESSOR** column must show `GPU`:
+6. Install one of the two files in CasaOS.
+7. For the `-gpu` file, wait for the model downloads, then test the GPU. Each line must start with `OK`:
+
+   ```bash
+   docker exec keystone gpu-test
+   ```
+
+   For the Ollama file, wait for the first event, then see if the model is on the GPU. The **PROCESSOR** column must show `GPU`:
 
    ```bash
    docker exec keystone-ollama ollama ps
    ```
 
-If the GPU does not work, set `KEYSTONE_VISION_PROVIDER` to `disabled` and remove the `ollama` service. All other features continue to work.
+With the Ollama file, if the GPU does not work, set `KEYSTONE_VISION_PROVIDER` to `disabled` and remove the `ollama` service. All other features continue to work.
 
 ### Raspberry Pi 5
 
