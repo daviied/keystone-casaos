@@ -17,16 +17,74 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 | x86 without an Intel or NVIDIA GPU | `docker-compose.yml` | Built in, on the CPU |
 | Intel iGPU or Arc | `docker-compose.intel.yml` | Built in, on the GPU |
 | NVIDIA GPU (GTX 16 / RTX 20 or newer) | `docker-compose.nvidia.yml` | Ollama container, included |
+| Proxmox VM with a Quadro M1200 or other Maxwell GPU | `docker-compose.proxmox-m1200.yml` | Ollama container, on the GPU |
 | Raspberry Pi 5, other ARM64 | `docker-compose.pi5.yml` | Off |
 
 If you are not sure and the host is x86, use `docker-compose.yml`.
 
-The Pi 5 file is tuned for faces, persons and license plates. The other files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
+The Pi 5 file is tuned for faces, persons and license plates. The Proxmox file is described below. The other files turn on: search, search of older events, event descriptions, faces, Enhance Face, license plates, speech transcripts and third-party cameras. To turn off a feature, set its value to `false`. For descriptions, set `KEYSTONE_VISION_PROVIDER` to `disabled`.
 
 ### NVIDIA
 
 - The Ollama model needs a GPU with 6 GB VRAM or more. The first start downloads it.
 - If Ollama already runs on the host, remove the `ollama` service and use your Ollama. Port 11434 can have only one server.
+
+### Proxmox VM with a Quadro M1200
+
+Keystone's own models cannot use this GPU, because it is too old (Maxwell). They run on the CPU. Ollama can use it, so the GPU writes the event descriptions.
+
+VM settings in Proxmox:
+
+- **Processor > Type:** `host`. Other types can hide CPU functions (AVX2) that make the AI models fast. Use 4 cores or more.
+- **Memory:** 8 GB or more.
+- **Network:** a bridge on the same LAN as the console (usually `vmbr0`), with a fixed IP address for the VM.
+- **Secure Boot:** off, or the NVIDIA driver possibly does not load.
+
+In the VM:
+
+1. Make sure that the VM sees the GPU:
+
+   ```bash
+   lspci | grep -i nvidia
+   ```
+
+2. Install the NVIDIA driver, branch **580**. Use the proprietary version, not the `-open` version. Branch 590 and later do not support this GPU. On Ubuntu:
+
+   ```bash
+   sudo apt update && sudo apt install -y nvidia-driver-580
+   ```
+
+   On Debian, use [NVIDIA's instructions](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/) and select branch 580.
+3. Restart the VM. Then make sure that the driver works:
+
+   ```bash
+   nvidia-smi
+   ```
+
+4. Install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). Then connect it to Docker:
+
+   ```bash
+   sudo nvidia-ctk runtime configure --runtime=docker
+   ```
+
+   ```bash
+   sudo systemctl restart docker
+   ```
+
+5. Test the GPU in Docker:
+
+   ```bash
+   docker run --rm --gpus all ubuntu nvidia-smi
+   ```
+
+6. Install `docker-compose.proxmox-m1200.yml` in CasaOS.
+7. After the first event, see if the model is on the GPU. The **PROCESSOR** column must show `GPU`:
+
+   ```bash
+   docker exec keystone-ollama ollama ps
+   ```
+
+If the GPU does not work, set `KEYSTONE_VISION_PROVIDER` to `disabled` and remove the `ollama` service. All other features continue to work.
 
 ### Raspberry Pi 5
 

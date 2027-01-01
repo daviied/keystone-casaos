@@ -1,0 +1,76 @@
+# x86 VM (Proxmox) with an old NVIDIA GPU, such as Quadro M1200 (Maxwell, 4 GB).
+# Keystone cannot use Maxwell GPUs, so its models run on the CPU.
+# Ollama can: the GPU writes the event descriptions.
+# Read "Proxmox VM with a Quadro M1200" in the README first.
+# Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
+# Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
+name: keystone
+services:
+  keystone:
+    image: ghcr.io/seearms/keystone-aio:latest
+    container_name: keystone
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Protect needs host ports 443, 5432, 8080 and UDP 10001. They cannot change.
+    # If a port is in use, see "Port conflict" in the README.
+    network_mode: host
+    environment:
+      KEYSTONE_CONTROLLER_HOST: "192.168.1.1"   # CHANGE THIS
+
+      # On the CPU:
+      KEYSTONE_FACES_ENABLED: "true"            # face recognition
+      KEYSTONE_ENHANCE_ENABLED: "true"          # Enhance Face, only when you click it
+      KEYSTONE_LPR_ENABLED: "true"              # license plates
+      KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras; "false" if all cameras are G4 or newer
+      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_m"   # if the CPU is too busy: "yolox_s"
+      KEYSTONE_AIPORT_DETECT_FPS: "2"               # if the CPU is too busy: "1"
+      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"  # search; "int8" uses less RAM
+      KEYSTONE_ACCEL_PROVIDER: "cpu"
+      KEYSTONE_ACCEL_FFMPEG_HWACCEL: "none"
+
+      # On the GPU, through the ollama service below:
+      KEYSTONE_VISION_PROVIDER: "ollama"        # event descriptions
+      KEYSTONE_VISION_BASE_URL: "http://127.0.0.1:11434"
+      KEYSTONE_VISION_MODEL: "qwen3-vl:2b-instruct"
+      KEYSTONE_VISION_FRAME_LAYOUT: "strip"     # one picture for each request: faster
+
+      # Off:
+      KEYSTONE_AIPORT_PACKAGE_ENABLED: "false"  # packages
+      KEYSTONE_STT_ENABLED: "false"             # speech transcripts
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "false"  # search of older events
+
+      KEYSTONE_WEB_BIND_HOST: "0.0.0.0"         # dashboard has no login; "127.0.0.1" closes it to the LAN
+    volumes:
+      - /DATA/AppData/keystone:/data
+  ollama:
+    image: ollama/ollama:latest
+    container_name: keystone-ollama
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      OLLAMA_HOST: "127.0.0.1:11434"
+      OLLAMA_NUM_PARALLEL: "1"                  # one request at a time, to fit in 4 GB VRAM
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    # Starts the server, then downloads the model one time.
+    entrypoint: ["/bin/sh", "-c", "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; until ollama pull qwen3-vl:2b-instruct; do sleep 30; done; wait"]
+    volumes:
+      - /DATA/AppData/keystone-ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+x-casaos:
+  architectures: [amd64]
+  main: keystone
+  category: Utilities
+  title:
+    en_us: Keystone
+  description:
+    en_us: Virtual AI Key and AI Port for UniFi Protect.
+  icon: https://raw.githubusercontent.com/seeARMS/keystone/main/docs/images/icon.png
+  scheme: http
+  port_map: "8088"
+  index: /
