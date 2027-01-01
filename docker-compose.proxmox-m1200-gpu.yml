@@ -21,7 +21,7 @@ services:
       KEYSTONE_FACES_ENABLED: "true"            # face recognition
       KEYSTONE_LPR_ENABLED: "true"              # license plates
       KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras; "false" if all cameras are G4 or newer
-      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_m"   # if the GPU is too busy: "yolox_s"
+      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_s"   # "yolox_m" needs 551 ms for each picture on an M1200: too slow for 2 fps
       KEYSTONE_AIPORT_DETECT_FPS: "2"               # if the GPU is too busy: "1"
 
       # On the CPU, because the GPU has only 4 GB:

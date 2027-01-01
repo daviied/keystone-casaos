@@ -202,7 +202,23 @@ Protect uses fixed ports. If another app uses one, give Keystone its own IP addr
 | Container restarts again and again | Read the container log. Usual causes: incorrect console IP address, or a port in use. |
 | Keystone is not in UniFi Devices | Put the host on the same VLAN as the console, or read [Adopting across VLANs](https://keystone.armstr.ng/docs/networking/ports-and-vlans/#adopting-across-vlans). |
 | Log shows `unauthorized peer <IP>` | Add `KEYSTONE_CONTROLLER_TRUSTED_PEERS: "<IP>"` to `environment`, if that IP address is your console. |
+| Log shows `close_code=1006` and `close_code=4403` again and again | Protect does not accept the saved adoption. See [Adopt again](#adopt-again). |
 | Not enough RAM | Set `KEYSTONE_EMBEDDINGS_QUANTIZATION` to `int8`. Then turn off features that you do not use. |
+
+### Adopt again
+
+This removes only the identity of Keystone. Models, faces and history stay.
+
+1. In Protect > **UniFi Devices**, remove the old AI Key and AI Port, if they are in the list.
+2. Run these commands. For a different compose file, change the image name to the one in that file.
+
+   ```bash
+   sudo docker stop keystone
+   sudo docker run --rm -v /DATA/AppData/keystone:/data --entrypoint keystone ghcr.io/daviied/keystone-maxwell:latest reset-adoption -c /data/config.yaml --state-dir /data/state --yes
+   sudo docker start keystone
+   ```
+
+3. In Protect, adopt the new AI Key and AI Port. Then pair the cameras with the AI Port again.
 
 ## Privacy and license
 
