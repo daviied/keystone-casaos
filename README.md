@@ -18,6 +18,7 @@ Keystone is a third-party project. Ubiquiti does not support it. A Protect updat
 | Intel iGPU or Arc | `docker-compose.intel.yml` | Built in, on the GPU |
 | NVIDIA GPU (GTX 16 / RTX 20 or newer) | `docker-compose.nvidia.yml` | Ollama container, included |
 | Proxmox VM with a Quadro M1200: GPU for persons, faces, plates | `docker-compose.proxmox-m1200-gpu.yml` | Off |
+| Proxmox VM with a Quadro M1200: Keystone and Wyze Protect Bridge together | `docker-compose.proxmox-m1200-wyze.yml` | Off |
 | Proxmox VM with a Quadro M1200: GPU for event descriptions | `docker-compose.proxmox-m1200.yml` | Ollama container, on the GPU |
 | Raspberry Pi 5, other ARM64 | `docker-compose.pi5.yml` | Off |
 
@@ -106,6 +107,19 @@ In the VM:
    ```
 
 With the Ollama file, if the GPU does not work, set `KEYSTONE_VISION_PROVIDER` to `disabled` and remove the `ollama` service. All other features continue to work.
+
+### Keystone and Wyze Protect Bridge together
+
+`docker-compose.proxmox-m1200-wyze.yml` runs Keystone and [Wyze Protect Bridge](https://github.com/daviied/wyze-protect-bridge) on one VM. Keystone uses the GPU for AI. The bridge uses its video encoder.
+
+Keystone has its own IP address here. With `network_mode: host`, it cannot connect to the bridge cameras on the same computer.
+
+1. Do the NVIDIA steps above.
+2. In Proxmox, open the VM > **Hardware** > **Network Device**, and turn off **Firewall**. Its MAC filter can block the added addresses.
+3. Uninstall the two separate apps in CasaOS. Keep their data. Their network and container names conflict with this file.
+4. Change the lines marked `CHANGE`. Use two free addresses outside the DHCP range.
+5. Install the file. The bridge is at `http://SERVER:8480`. The Keystone dashboard is at `http://KEYSTONE-ADDRESS:8088`. The VM itself cannot open the Keystone address.
+6. In the bridge, use ONVIF for the cameras that you pair with the AI Port, and turn off AI there. If not, both apps look for persons.
 
 ### Raspberry Pi 5
 

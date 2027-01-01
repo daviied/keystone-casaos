@@ -1,0 +1,96 @@
+# Keystone and Wyze Protect Bridge on one x86 VM (Proxmox) with a Quadro M1200.
+# Paste into CasaOS: App Store > Custom Install > Import.
+# Change the lines marked CHANGE. Read "Keystone and Wyze Protect Bridge together" in the README first.
+name: protect-cameras
+services:
+  keystone:
+    image: ghcr.io/daviied/keystone-maxwell:latest
+    container_name: keystone
+    restart: unless-stopped
+    stop_grace_period: 60s
+    mac_address: 02:57:50:42:02:41
+    networks:
+      lan:
+        ipv4_address: 192.168.10.5     # CHANGE: a free address for Keystone
+    environment:
+      KEYSTONE_CONTROLLER_HOST: "192.168.10.1"   # CHANGE: UniFi console
+
+      # On the GPU. If the GPU fails, Keystone uses the CPU.
+      KEYSTONE_ACCEL_PROVIDER: "cuda"
+      KEYSTONE_FACES_ENABLED: "true"
+      KEYSTONE_LPR_ENABLED: "true"
+      KEYSTONE_AIPORT_ENABLED: "true"            # necessary for the cameras of the bridge
+      KEYSTONE_AIPORT_DETECTOR_VARIANT: "yolox_s"
+      KEYSTONE_AIPORT_DETECT_FPS: "1"            # "2" if you have only one camera on the AI Port
+
+      # On the CPU, because the GPU has only 4 GB:
+      KEYSTONE_ACCEL_CPU_MODELS: "clip:vision,clip:text,enhance:gfpgan"
+      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"
+      KEYSTONE_ENHANCE_ENABLED: "true"
+      KEYSTONE_ACCEL_FFMPEG_HWACCEL: "none"
+
+      # Off:
+      KEYSTONE_VISION_PROVIDER: "disabled"
+      KEYSTONE_AIPORT_PACKAGE_ENABLED: "false"
+      KEYSTONE_STT_ENABLED: "false"
+      KEYSTONE_EMBEDDINGS_RETROACTIVE: "false"
+
+      KEYSTONE_WEB_BIND_HOST: "0.0.0.0"          # dashboard has no login
+    volumes:
+      - /DATA/AppData/keystone:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  wyze-protect-bridge:
+    image: ghcr.io/daviied/wyze-protect-bridge:latest
+    container_name: wyze-protect-bridge
+    restart: unless-stopped
+    runtime: nvidia                    # video encoder of the GPU
+    mac_address: 02:57:50:42:02:40     # keep: without it, the router sees a new device after each start
+    ports:
+      - "8480:8080"
+    environment:
+      TZ: America/Chicago              # CHANGE: your time zone
+      LAN_GATEWAY: 192.168.10.1        # CHANGE: your router
+    volumes:
+      - /DATA/AppData/wyze-protect-bridge:/data
+    cap_add:
+      - NET_ADMIN                      # makes one IP address for each camera
+    sysctls:
+      net.ipv4.conf.all.arp_ignore: "1"
+      net.ipv4.conf.all.arp_announce: "2"
+      net.ipv4.conf.all.rp_filter: "2"
+    networks:
+      default: {}
+      lan:
+        priority: 1000                 # keep: the MAC address is for this network
+        ipv4_address: 192.168.10.4     # CHANGE: a free address for the bridge
+
+networks:
+  default: {}
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: ens18                    # CHANGE: network card of the VM (see "ip route")
+    ipam:
+      config:
+        - subnet: 192.168.10.0/24      # CHANGE: your LAN
+          gateway: 192.168.10.1        # CHANGE: your router
+
+x-casaos:
+  architectures: [amd64]
+  main: wyze-protect-bridge
+  category: Utilities
+  title:
+    en_us: Protect Cameras
+  description:
+    en_us: Keystone (AI Key and AI Port) and Wyze Protect Bridge for UniFi Protect.
+  icon: https://raw.githubusercontent.com/seeARMS/keystone/main/docs/images/icon.png
+  scheme: http
+  port_map: "8480"
+  index: /
