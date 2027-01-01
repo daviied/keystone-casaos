@@ -47,10 +47,10 @@ services:
               capabilities: [gpu]
 
   wyze-protect-bridge:
-    image: ghcr.io/daviied/wyze-protect-bridge:latest
+    image: ghcr.io/daviied/wyze-protect-bridge:nvidia   # AI and video on the GPU
     container_name: wyze-protect-bridge
     restart: unless-stopped
-    runtime: nvidia                    # video encoder of the GPU
+    runtime: nvidia                    # GPU for AI and video
     mac_address: 02:57:50:42:02:40     # keep: without it, the router sees a new device after each start
     ports:
       - "8480:8080"

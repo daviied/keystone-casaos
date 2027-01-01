@@ -110,7 +110,7 @@ With the Ollama file, if the GPU does not work, set `KEYSTONE_VISION_PROVIDER` t
 
 ### Keystone and Wyze Protect Bridge together
 
-`docker-compose.proxmox-m1200-wyze.yml` runs Keystone and [Wyze Protect Bridge](https://github.com/daviied/wyze-protect-bridge) on one VM. Keystone uses the GPU for AI. The bridge uses its video encoder.
+`docker-compose.proxmox-m1200-wyze.yml` runs Keystone and [Wyze Protect Bridge](https://github.com/daviied/wyze-protect-bridge) on one VM. Keystone uses the GPU for AI. The bridge uses it for AI and video.
 
 Keystone has its own IP address here. With `network_mode: host`, it cannot connect to the bridge cameras on the same computer.
 
